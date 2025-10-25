@@ -1,0 +1,86 @@
+<#
+.SYNOPSIS
+    This PowerShell script enforces the requirement for a BitLocker PIN for pre-boot authentication, remediating STIG WN10-00-000031.
+
+.DESCRIPTION
+    The script configures the required registry values to force the use of a Trusted Platform Module (TPM) with a PIN for BitLocker pre-boot authentication 
+    on the operating system drive. This implements STIG WN10-00-000031 by setting 'UseAdvancedStartup', 'UseTPMPIN', and 'UseTPMKeyPIN' to '1' in the 
+    BitLocker registry path. Note that this only enables the policy; the user must still be prompted to set the PIN.
+
+.NOTES
+    Author          : Alvin Ramsammy
+    LinkedIn        : https://www.linkedin.com/in/alvinram21/
+    GitHub          : https://github.com/berserk-x
+    Date Created    : 2024-09-24
+    Last Modified   : 2025-10-24
+    Version         : 2.0
+    CVEs            : N/A
+    Plugin IDs      : N/A
+    STIG-ID         : WN10-00-000031
+
+.USAGE
+    To run the remediation:
+    PS C:\> .\STIG-ID-WN10-00-000031.ps1 
+    
+    NOTE: After running, BitLocker must be enabled or updated on the OS drive, and the user will be prompted to set a PIN.
+#>
+
+# Define the Registry Path and Required Value for the STIG requirement
+$RegistryPath = "HKLM:\SOFTWARE\Policies\Microsoft\FVE"
+$RequiredValue = 1
+$StigID = "WN10-00-000031"
+$ValueNames = @(
+    "UseAdvancedStartup", 
+    "UseTPMPIN", 
+    "UseTPMKeyPIN"
+)
+
+Write-Host " remediating STIG $StigID: Enforcing BitLocker PIN for pre-boot authentication."
+
+# Check if the registry key exists, and create it if it doesn't
+if (-not (Test-Path $RegistryPath)) {
+    Write-Host "Registry key '$RegistryPath' not found. Creating key..."
+    try {
+        New-Item -Path $RegistryPath -Force | Out-Null
+        Write-Host "Registry key created successfully."
+    }
+    catch {
+        Write-Error "Failed to create registry key '$RegistryPath'. Error: $($_.Exception.Message)"
+        exit 1
+    }
+}
+
+$RemediationSuccess = $true
+
+# Set the registry values
+foreach ($ValueName in $ValueNames) {
+    Write-Host "Setting registry value '$ValueName' to '$RequiredValue' in '$RegistryPath'..."
+    try {
+        # Set-ItemProperty creates the value if it doesn't exist, or updates it if it does
+        Set-ItemProperty -Path $RegistryPath -Name $ValueName -Value $RequiredValue -Type DWORD -Force
+        
+        # Verification: Read the value back
+        $CurrentValue = Get-ItemProperty -Path $RegistryPath -Name $ValueName | Select-Object -ExpandProperty $ValueName -ErrorAction SilentlyContinue
+        
+        if ($CurrentValue -eq $RequiredValue) {
+            Write-Host "Verification successful: '$ValueName' is set to '$CurrentValue'."
+        }
+        else {
+            Write-Error "Verification failed: '$ValueName' is set to '$CurrentValue', but the required value is '$RequiredValue'."
+            $RemediationSuccess = $false
+        }
+    }
+    catch {
+        Write-Error "Failed to set registry value '$ValueName'. Error: $($_.Exception.Message)"
+        $RemediationSuccess = $false
+    }
+}
+
+if ($RemediationSuccess) {
+    Write-Host "STIG $StigID remediation complete. Note: BitLocker must be configured on the OS drive for this policy to take effect."
+    exit 0
+}
+else {
+    Write-Host "STIG $StigID remediation failed for one or more settings."
+    exit 1
+}
