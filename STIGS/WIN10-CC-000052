@@ -1,0 +1,71 @@
+<#
+.SYNOPSIS
+    This PowerShell script configures Windows to prioritize Elliptic Curve Cryptography (ECC) curves with longer key lengths, remediating STIG WN10-CC-000052.
+
+.DESCRIPTION
+    The script configures the registry value 'EccCurveOrder' in HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\SystemDefaults\ConfigurationManager\SSL\EccCurveOrder
+    to explicitly list NistP384 and NistP256 curves in that order. This implements the STIG WN10-CC-000052 requirement, ensuring that the operating 
+    system prefers stronger ECC curves for SSL/TLS negotiation. The order must be 'NistP384,NistP256' as a string.
+    It checks if the registry key and value exist before attempting to create or set them.
+
+.NOTES
+    Author          : Alvin Ramsammy
+    LinkedIn        : https://www.linkedin.com/in/alvinram21/
+    GitHub          : https://github.com/berserk-x
+    Date Created    : 2024-09-24
+    Last Modified   : 2025-10-24
+    Version         : 2.0
+    CVEs            : N/A
+    Plugin IDs      : N/A
+    STIG-ID         : WN10-CC-000052
+
+.USAGE
+    To run the remediation:
+    PS C:\> .\STIG-ID-WN10-CC-000052.ps1 
+#>
+
+# Define the Registry Path, Value Name, and Value for the STIG requirement
+$RegistryPath = "HKLM:\SOFTWARE\Policies\Microsoft\SystemDefaults\ConfigurationManager\SSL"
+$ValueName = "EccCurveOrder"
+# The value is a comma-separated string, prioritizing the longer-key length curve first (NistP384)
+$RequiredValue = "NistP384,NistP256"
+$StigID = "WN10-CC-000052"
+
+Write-Host " remediating STIG $StigID: Prioritizing ECC Curves with longer key lengths (NistP384, NistP256)."
+
+# Check if the parent registry key exists, and create it if it doesn't
+if (-not (Test-Path $RegistryPath)) {
+    Write-Host "Registry path '$RegistryPath' not found. Creating key..."
+    try {
+        New-Item -Path $RegistryPath -Force | Out-Null
+        Write-Host "Registry key created successfully."
+    }
+    catch {
+        Write-Error "Failed to create registry key '$RegistryPath'. Error: $($_.Exception.Message)"
+        exit 1
+    }
+}
+
+# Set the registry value
+Write-Host "Setting registry value '$ValueName' to '$RequiredValue' (REG_SZ) in '$RegistryPath'..."
+try {
+    # Set-ItemProperty creates the value if it doesn't exist, or updates it if it does
+    Set-ItemProperty -Path $RegistryPath -Name $ValueName -Value $RequiredValue -Type String -Force
+    
+    # Verification: Read the value back
+    $CurrentValue = Get-ItemProperty -Path $RegistryPath -Name $ValueName | Select-Object -ExpandProperty $ValueName -ErrorAction SilentlyContinue
+    
+    if ($CurrentValue -eq $RequiredValue) {
+        Write-Host "Verification successful: '$ValueName' is set to '$CurrentValue'."
+        Write-Host "STIG $StigID remediation complete."
+        exit 0
+    }
+    else {
+        Write-Error "Verification failed: '$ValueName' is set to '$CurrentValue', but the required value is '$RequiredValue'."
+        exit 1
+    }
+}
+catch {
+    Write-Error "Failed to set registry value '$ValueName'. Error: $($_.Exception.Message)"
+    exit 1
+}
