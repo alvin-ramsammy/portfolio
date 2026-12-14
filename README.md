@@ -1,6 +1,6 @@
 # Alvin Ramsammy
 
-I'm a security analyst focused on Windows hardening, threat hunting and detection engineering. This repo has the work I'm most proud of, with the tools / queries I built and the write ups behind them.
+I'm a Cybersecurity student focused on Windows hardening, threat hunting and detection engineering. This repo has the work I'm most proud of, with the tools / queries I built and the write ups behind them.
 
 [LinkedIn](https://www.linkedin.com/in/alvinram21/)
 
