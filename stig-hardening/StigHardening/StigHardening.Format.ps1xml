@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+  <ViewDefinitions>
+    <View>
+      <Name>StigHardening.Result</Name>
+      <ViewSelectedBy>
+        <TypeName>StigHardening.Result</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Control</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Status</Label><Width>13</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Expected</Label><Width>22</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Actual</Label><Width>22</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Target</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>ControlId</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Status</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Expected</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Actual</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Target</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+  </ViewDefinitions>
+</Configuration>

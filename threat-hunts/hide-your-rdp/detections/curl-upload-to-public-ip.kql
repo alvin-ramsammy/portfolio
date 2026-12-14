@@ -1,0 +1,11 @@
+let uploadFlags = @"(?i)(\s-F\s|\s--form\s|\s-T\s|--upload-file|--data-binary|\s-d\s|\s--data\s|-X\s*POST)";
+let archive = @"(?i)\.(zip|7z|rar|tar|gz|cab)\b";
+DeviceNetworkEvents
+| where Timestamp > ago(7d)
+| where InitiatingProcessFileName =~ "curl.exe" or InitiatingProcessVersionInfoOriginalFileName =~ "curl.exe"
+| where RemoteIPType == "Public"
+| where InitiatingProcessCommandLine matches regex uploadFlags
+| extend UploadsArchive = InitiatingProcessCommandLine matches regex archive
+| extend NonStandardPort = not(RemotePort in (80, 443))
+| project Timestamp, DeviceId, DeviceName, InitiatingProcessAccountName, RemoteIP, RemotePort, RemoteUrl, UploadsArchive, NonStandardPort, InitiatingProcessCommandLine, ReportId
+| sort by Timestamp desc

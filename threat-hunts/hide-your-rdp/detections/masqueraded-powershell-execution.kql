@@ -1,0 +1,9 @@
+let powershellNames = dynamic(["powershell.exe", "pwsh.exe", "powershell_ise.exe"]);
+let bypass = @"(?i)-(ep|exec|executionpolicy)\s+bypass";
+let stagingPath = @"(?i)\\(users\\public|windows\\temp|appdata\\local\\temp|programdata)\\";
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| extend RenamedPowerShell = ProcessVersionInfoOriginalFileName in~ ("PowerShell.EXE", "pwsh.dll") and not(FileName in~ (powershellNames))
+| extend BypassFromStagingPath = ProcessCommandLine matches regex bypass and (FolderPath matches regex stagingPath or ProcessCommandLine matches regex stagingPath)
+| where RenamedPowerShell or BypassFromStagingPath
+| project Timestamp, DeviceId, DeviceName, AccountName, FileName, FolderPath, ProcessVersionInfoOriginalFileName, ProcessCommandLine, RenamedPowerShell, BypassFromStagingPath, InitiatingProcessFileName, ReportId

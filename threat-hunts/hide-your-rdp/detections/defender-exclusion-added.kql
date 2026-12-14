@@ -1,0 +1,12 @@
+let registryChanges = DeviceRegistryEvents
+    | where ActionType in ("RegistryValueSet", "RegistryKeyCreated")
+    | where RegistryKey contains @"\Windows Defender\Exclusions\"
+    | extend ExclusionType = extract(@"\\Exclusions\\([^\\]+)", 1, RegistryKey)
+    | project Timestamp, DeviceId, DeviceName, Source = "Registry", ExclusionType, ExclusionValue = RegistryValueName, InitiatingProcessAccountName, InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId;
+let commandLineChanges = DeviceProcessEvents
+    | where ProcessCommandLine has_any ("Add-MpPreference", "Set-MpPreference")
+    | where ProcessCommandLine has_any ("ExclusionPath", "ExclusionProcess", "ExclusionExtension", "ExclusionIpAddress")
+    | extend ExclusionType = extract(@"(?i)-(Exclusion\w+)", 1, ProcessCommandLine)
+    | project Timestamp, DeviceId, DeviceName, Source = "CommandLine", ExclusionType, ExclusionValue = ProcessCommandLine, InitiatingProcessAccountName = AccountName, InitiatingProcessFileName = FileName, InitiatingProcessCommandLine = ProcessCommandLine, ReportId;
+union registryChanges, commandLineChanges
+| sort by Timestamp desc

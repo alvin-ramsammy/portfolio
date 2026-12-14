@@ -1,0 +1,17 @@
+let lookback = 1d;
+let failureThreshold = 10;
+let successWindow = 1h;
+let failures = DeviceLogonEvents
+    | where Timestamp > ago(lookback)
+    | where ActionType == "LogonFailed"
+    | where LogonType in ("RemoteInteractive", "Network")
+    | where RemoteIPType == "Public"
+    | summarize FailedAttempts = count(), FirstFailure = min(Timestamp), LastFailure = max(Timestamp), TargetedAccounts = make_set(AccountName, 25) by DeviceId, RemoteIP
+    | where FailedAttempts >= failureThreshold;
+DeviceLogonEvents
+| where Timestamp > ago(lookback)
+| where ActionType == "LogonSuccess"
+| where LogonType in ("RemoteInteractive", "Network")
+| join kind=inner failures on DeviceId, RemoteIP
+| where Timestamp between (FirstFailure .. (LastFailure + successWindow))
+| project Timestamp, DeviceId, DeviceName, AccountName, LogonType, RemoteIP, FailedAttempts, FirstFailure, LastFailure, TargetedAccounts, ReportId

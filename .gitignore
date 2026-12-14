@@ -1,0 +1,4 @@
+stig-backup-*.json
+stig-audit*.csv
+stig-audit*.json
+testResults.xml

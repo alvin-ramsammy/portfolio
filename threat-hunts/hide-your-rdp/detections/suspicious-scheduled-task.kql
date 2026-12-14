@@ -1,0 +1,17 @@
+let serviceAccounts = dynamic(["system", "local service", "network service"]);
+let lookalike = @"(?i)(microsoft|windows|update|sync|onedrive|edge|defender)";
+let viaTelemetry = DeviceEvents
+    | where ActionType == "ScheduledTaskCreated"
+    | extend TaskName = tostring(parse_json(AdditionalFields).TaskName)
+    | project Timestamp, DeviceId, DeviceName, TaskName, InitiatingProcessAccountName, InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId;
+let viaTaskCache = DeviceRegistryEvents
+    | where ActionType == "RegistryKeyCreated"
+    | where RegistryKey contains @"\Schedule\TaskCache\Tree\"
+    | extend TaskName = strcat(@"\", extract(@"(?i)\\TaskCache\\Tree\\(.+)$", 1, RegistryKey))
+    | project Timestamp, DeviceId, DeviceName, TaskName, InitiatingProcessAccountName, InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId;
+union viaTelemetry, viaTaskCache
+| where not(InitiatingProcessAccountName in~ (serviceAccounts))
+| where not(TaskName startswith @"\Microsoft\")
+| extend MimicsVendorName = TaskName matches regex lookalike
+| summarize arg_min(Timestamp, *) by DeviceId, TaskName
+| sort by Timestamp desc
